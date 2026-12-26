@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars for local development.
+# Replace every placeholder before use. Never commit .dev.vars.
+
+# Local admin account created on the first run when no admin exists.
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace-with-a-long-random-password
+
+# The database (DB) and file bucket (FILES) bindings are configured in wrangler.toml.
+# Do not put production credentials in this file.
