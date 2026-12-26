@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { FormField, Input } from '../../components/ui/Field';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { ServiceError } from '../../services/storage';
+import { useAuthErrorText } from '../../utils/authError';
 
 export default function AdminLogin() {
   const { t } = useTranslation();
@@ -17,6 +17,7 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
+  const showError = useAuthErrorText();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,11 +42,7 @@ export default function AdminLogin() {
       toast(t('adminAuth.success'));
       navigate(from && from.startsWith('/admin') ? from : '/admin', { replace: true });
     } catch (caught) {
-      setError(
-        caught instanceof ServiceError && caught.code === 'invalidCredentials'
-          ? t('errors.invalidCredentials')
-          : t('errors.generic'),
-      );
+      setError(showError(caught));
     } finally {
       setSubmitting(false);
     }
@@ -85,6 +82,7 @@ export default function AdminLogin() {
             <div className="relative">
               <Input
                 id="admin-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}

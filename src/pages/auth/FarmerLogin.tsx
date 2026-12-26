@@ -16,7 +16,7 @@ import { FormField, Input } from '../../components/ui/Field';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { DEMO_FARMER_CREDENTIALS } from '../../data/constants';
-import { ServiceError } from '../../services/storage';
+import { useAuthErrorText } from '../../utils/authError';
 
 export default function FarmerLogin() {
   const { t } = useTranslation();
@@ -25,6 +25,7 @@ export default function FarmerLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
+  const showError = useAuthErrorText();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -54,9 +55,7 @@ export default function FarmerLogin() {
       toast(t('auth.loginSuccess', { name: firstName }));
       navigate(from && from.startsWith('/app') ? from : '/app', { replace: true });
     } catch (caught) {
-      const code = caught instanceof ServiceError ? caught.code : 'generic';
-      const key = ['invalidCredentials', 'accountInactive'].includes(code) ? code : 'generic';
-      setError(t(`errors.${key}`));
+      setError(showError(caught));
     } finally {
       setSubmitting(false);
     }
