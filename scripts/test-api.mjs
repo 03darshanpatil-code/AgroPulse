@@ -351,6 +351,10 @@ check('farmer B profile change did not alter farmer A', aAfterB.data.farmers.fin
 // --- origin check
 const evil = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' });
 check('cross-origin write rejected', evil.status === 403);
+const evilSpoof = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { Origin: 'https://evil.example', 'X-Forwarded-Host': 'other.example', 'Content-Type': 'application/json' }, body: '{}' });
+check('cross-origin write with a different proxy host rejected', evilSpoof.status === 403);
+const proxied = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { Origin: 'https://frontend.example', 'X-Forwarded-Host': 'frontend.example', 'Content-Type': 'application/json' }, body: '{}' });
+check('proxied frontend write with matching origin allowed', proxied.status === 200);
 
 // --- market prices
 const market = await anon.req('GET', '/market-prices');
