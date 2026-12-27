@@ -5,5 +5,9 @@
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-a-long-random-password
 
+# Optional: comma-separated public frontend origins or hosts allowed to send API writes
+# through a reverse proxy, for example https://your-app.vercel.app
+# ALLOWED_ORIGINS=
+
 # The database (DB) and file bucket (FILES) bindings are configured in wrangler.toml.
 # Do not put production credentials in this file.

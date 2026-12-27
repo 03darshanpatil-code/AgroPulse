@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3001",
     "typecheck": "tsc -b --pretty false",
-    "build:worker": "esbuild worker/index.ts --bundle --format=esm --platform=browser --target=es2022 --conditions=worker,browser --outfile=worker-dist/index.js --log-level=warning",
+    "build:worker": "esbuild worker/entry.ts --bundle --format=esm --platform=browser --target=es2022 --conditions=worker,browser --outfile=worker-dist/index.js --log-level=warning",
     "build:all": "npm run build && npm run build:worker"
   },
   "dependencies": {
