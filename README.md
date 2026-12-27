@@ -137,6 +137,7 @@ src/
 
 ```
 worker/
+├── entry.ts    Worker entry: accepts proxied frontend origins, then calls the app
 ├── index.ts    Hono app: middleware, validation, all API routes, static asset fallback
 ├── db.ts       Schema, automatic migration, demo seed, admin seed
 ├── auth.ts     PBKDF2 hashing, sessions, cookies, role checks
@@ -174,7 +175,7 @@ Key points:
 - Admin password reset issues a one-time temporary password and revokes existing farmer sessions.
 - Role checks protect every admin endpoint. A farmer receives `403` on admin routes.
 - Farmer data is isolated: a farmer cannot read, edit, delete or change the status of another farmer's crops or suggestions (returns `404`).
-- Write requests from another origin are rejected (`403`).
+- Write requests from another origin are rejected (`403`). A reverse proxy that forwards the public frontend host in `X-Forwarded-Host` is accepted only when that host matches the `Origin` header. Extra trusted frontend hosts can be listed in `ALLOWED_ORIGINS`.
 - Uploads require a signed-in session, an allowed image type, a valid image signature, and a size limit of 5 MB. Keys are validated before R2 lookup.
 - The admin account is created from Worker secrets (`ADMIN_EMAIL`, `ADMIN_PASSWORD`). No password is hard-coded in source code.
 - Secret files (`.dev.vars`, `.env`, `*.local`, credential files, local Wrangler state, build output) are excluded by `.gitignore`.
@@ -206,6 +207,7 @@ Configuration is provided through Worker bindings and secrets, not through commi
 | `FILES` | R2 binding | `wrangler.toml` / deployment config | Uploaded crop and profile images. |
 | `ADMIN_EMAIL` | Secret or variable | `.dev.vars` locally; Worker secret in production | Email for the first admin account. |
 | `ADMIN_PASSWORD` | Secret | `.dev.vars` locally; Worker secret in production | Password for the first admin account. Use a long random value. |
+| `ALLOWED_ORIGINS` | Variable (optional) | `.dev.vars` locally; Worker variable in production | Comma-separated public frontend hosts or origins allowed to make API writes through a reverse proxy, for example the Vercel domain. |
 | `API_BASE` | Test variable | Shell environment only | Base URL for `scripts/test-api.mjs`. Defaults to `http://127.0.0.1:8787`. |
 
 Templates with placeholder values: [`.dev.vars.example`](.dev.vars.example) and [`.env.example`](.env.example).
@@ -290,6 +292,19 @@ AgroPulse deploys as one Cloudflare Worker with static assets.
 
 Build the project, set the `ADMIN_EMAIL` and `ADMIN_PASSWORD` secrets in the deployment dashboard, bind D1 as `DB` and R2 as `FILES`, then deploy.
 
+### Vercel frontend with the Cloudflare Worker backend
+
+The repository also builds as a Vercel project. Vercel serves the static frontend from `dist/`; the Cloudflare Worker stays the only backend and keeps the existing D1 database and R2 bucket.
+
+`vercel.json` does two things:
+
+1. Rewrites every `/api/*` request (path and query string) to the Worker at `https://agropulse-02lh94.freebuff.site/api/*`.
+2. Sends all other routes to `/index.html` for the single-page app.
+
+The frontend keeps using relative `/api/...` URLs. The session cookie is therefore set on the Vercel domain and stays `HttpOnly`, `SameSite=Lax` and `Secure`. Uploaded images are stored in R2 and served through the same rewrite at `/api/files/...`.
+
+When Vercel proxies a write request, the Worker receives the Vercel host in `X-Forwarded-Host` and the same host in `Origin`. The Worker entry `worker/entry.ts` accepts that request without turning off the same-origin check. Keep the Vercel project's **Deployment Protection** off (or limited to preview deployments) so the public app and its API stay reachable.
+
 ### Production deployment
 
 - URL: **https://agropulse-02lh94.freebuff.site**
@@ -342,7 +357,7 @@ Two Node.js scripts are included.
 
 ### API test suite (mutating)
 
-`scripts/test-api.mjs` runs 91 checks: auth, roles, cross-farmer isolation, crops, uploads, buyers, suggestions, password reset, password change and session revocation.
+`scripts/test-api.mjs` runs 93 checks: auth, roles, cross-farmer isolation, crops, uploads, buyers, suggestions, password reset, password change, session revocation and origin checks.
 
 It reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.dev.vars` and creates/updates records. Run it only against local or preview:
 
@@ -377,6 +392,7 @@ node scripts/smoke-prod.mjs
 ├── package.json             Scripts and dependencies
 ├── sites.manifest.json      Deployment manifest (Worker module + static assets)
 ├── tsconfig*.json           TypeScript configuration
+├── vercel.json              Vercel config: /api/* rewrite to the Worker, SPA fallback
 ├── vite.config.ts           Vite configuration and /api dev proxy
 ├── tailwind.config.js       Tailwind configuration
 ├── postcss.config.js        PostCSS configuration
